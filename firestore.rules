@@ -1,0 +1,256 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'workHoursStart', 'workHoursEnd',
+          'focusPeakHours', 'personalContext', 'autoSpeak', 'voiceRate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'workHoursStart', 'workHoursEnd',
+          'focusPeakHours', 'personalContext', 'autoSpeak', 'voiceRate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.workHoursStart is string && data.workHoursStart.size() == 5 && data.workHoursStart.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.workHoursEnd is string && data.workHoursEnd.size() == 5 && data.workHoursEnd.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.focusPeakHours is string && data.focusPeakHours.size() <= 100
+        && data.personalContext is string && data.personalContext.size() <= 2000
+        && data.autoSpeak is bool
+        && (data.voiceRate is number) && data.voiceRate >= 0.7 && data.voiceRate <= 1.4
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInteractionLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'subject', 'category', 'reaction', 'energyDelta',
+          'productivityScore', 'hourOfDay', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subject', 'category', 'reaction', 'energyDelta',
+          'productivityScore', 'hourOfDay', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
+        && data.category in ['person', 'task', 'environment']
+        && data.reaction in ['energized', 'steady', 'neutral', 'strained', 'exhausted']
+        && data.energyDelta is int && data.energyDelta >= -5 && data.energyDelta <= 5
+        && data.productivityScore is int && data.productivityScore >= 1 && data.productivityScore <= 10
+        && data.hourOfDay is int && data.hourOfDay >= 0 && data.hourOfDay <= 23
+        && data.notes is string && data.notes.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'scheduledDate', 'startTime', 'durationMin',
+          'cognitiveLoad', 'personInvolved', 'status', 'rationale',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'scheduledDate', 'startTime', 'durationMin',
+          'cognitiveLoad', 'personInvolved', 'status', 'rationale',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.scheduledDate is string && data.scheduledDate.size() == 10 && data.scheduledDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.startTime is string && data.startTime.size() == 5 && data.startTime.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.durationMin is int && data.durationMin >= 5 && data.durationMin <= 480
+        && data.cognitiveLoad in ['deep_focus', 'collaborative', 'admin', 'recovery']
+        && data.personInvolved is string && data.personInvolved.size() <= 120
+        && data.status in ['pending', 'in_progress', 'completed', 'deferred']
+        && data.rationale is string && data.rationale.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrainstormNote(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'mode', 'prompt', 'response', 'verdict', 'pinned',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'mode', 'prompt', 'response', 'verdict', 'pinned',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.mode in ['evaluate', 'brainstorm', 'qa', 'voice_command']
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000
+        && data.response is string && data.response.size() >= 1 && data.response.size() <= 8000
+        && data.verdict is string && data.verdict.size() <= 600
+        && data.pinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearnedInsight(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'advice', 'category', 'triggerSubject',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'advice', 'category', 'triggerSubject',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.advice is string && data.advice.size() >= 1 && data.advice.size() <= 1200
+        && data.category in ['energy_drain', 'productivity_peak', 'schedule_strategy', 'relationship_boundary']
+        && data.triggerSubject is string && data.triggerSubject.size() <= 160
+        && data.status in ['active', 'applied', 'dismissed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'workHoursStart', 'workHoursEnd', 'focusPeakHours',
+          'personalContext', 'autoSpeak', 'voiceRate', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /interactions/{interactionId} {
+        allow get: if isValidId(userId) && isValidId(interactionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(interactionId)
+          && isOwner(userId)
+          && isValidInteractionLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(interactionId)
+          && isOwner(userId)
+          && isValidInteractionLog(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'subject', 'category', 'reaction', 'energyDelta',
+            'productivityScore', 'hourOfDay', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(interactionId) && isOwner(userId);
+      }
+
+      match /scheduleItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidScheduleItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && existing().status != 'completed'
+          && isValidScheduleItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['startTime', 'durationMin', 'rationale', 'scheduledDate', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'scheduledDate', 'startTime', 'durationMin', 'cognitiveLoad', 'personInvolved', 'status', 'rationale', 'updatedAt'])
+          );
+        allow delete: if isVerified() && isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /brainstormNotes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(noteId)
+          && isOwner(userId)
+          && isValidBrainstormNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(noteId)
+          && isOwner(userId)
+          && isValidBrainstormNote(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+
+      match /learnedInsights/{insightId} {
+        allow get: if isValidId(userId) && isValidId(insightId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(insightId)
+          && isOwner(userId)
+          && isValidLearnedInsight(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(insightId)
+          && isOwner(userId)
+          && existing().status != 'dismissed'
+          && isValidLearnedInsight(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(insightId) && isOwner(userId);
+      }
+    }
+  }
+}

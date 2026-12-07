@@ -1,0 +1,6 @@
+{
+  "name": "Betty — Personal Executive Intelligence",
+  "description": "A calm, voice-command personal intelligence system that evaluates tough decisions, monitors energy and exhaustion patterns, teaches from first principles, and optimizes your daily schedule.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal baseline configuration, boundaries, and voice preferences for Betty.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "workHoursStart": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "workHoursEnd": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "focusPeakHours": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "personalContext": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "autoSpeak": {
+          "type": "boolean"
+        },
+        "voiceRate": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "workHoursStart",
+        "workHoursEnd",
+        "focusPeakHours",
+        "personalContext",
+        "autoSpeak",
+        "voiceRate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InteractionLog": {
+      "title": "InteractionLog",
+      "description": "Reaction monitor entry capturing energy delta, productivity impact, and person or task context.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["person", "task", "environment"]
+        },
+        "reaction": {
+          "type": "string",
+          "enum": ["energized", "steady", "neutral", "strained", "exhausted"]
+        },
+        "energyDelta": {
+          "type": "integer"
+        },
+        "productivityScore": {
+          "type": "integer"
+        },
+        "hourOfDay": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "subject",
+        "category",
+        "reaction",
+        "energyDelta",
+        "productivityScore",
+        "hourOfDay",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleItem": {
+      "title": "ScheduleItem",
+      "description": "Scheduled block or task optimized by Betty around energy curves and draining triggers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "startTime": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "durationMin": {
+          "type": "integer"
+        },
+        "cognitiveLoad": {
+          "type": "string",
+          "enum": ["deep_focus", "collaborative", "admin", "recovery"]
+        },
+        "personInvolved": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "completed", "deferred"]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "scheduledDate",
+        "startTime",
+        "durationMin",
+        "cognitiveLoad",
+        "personInvolved",
+        "status",
+        "rationale",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrainstormNote": {
+      "title": "BrainstormNote",
+      "description": "Saved brainstorming exchanges, tough evaluations, Q&A answers, and voice commands.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["evaluate", "brainstorm", "qa", "voice_command"]
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "response": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "verdict": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "mode",
+        "prompt",
+        "response",
+        "verdict",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearnedInsight": {
+      "title": "LearnedInsight",
+      "description": "Actionable behavioral and scheduling insight synthesized by Betty from daily logs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "advice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["energy_drain", "productivity_peak", "schedule_strategy", "relationship_boundary"]
+        },
+        "triggerSubject": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "applied", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "advice",
+        "category",
+        "triggerSubject",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only profile containing user baseline, boundaries, and voice settings."
+    },
+    "/users/{userId}/interactions/{interactionId}": {
+      "schema": { "$ref": "#/entities/InteractionLog" },
+      "description": "User reaction monitor logs tracking people, tasks, energy deltas, and productivity."
+    },
+    "/users/{userId}/scheduleItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ScheduleItem" },
+      "description": "User daily schedule tasks and time blocks optimized by Betty."
+    },
+    "/users/{userId}/brainstormNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/BrainstormNote" },
+      "description": "User brainstorming sessions, tough evaluations, and voice Q&A history."
+    },
+    "/users/{userId}/learnedInsights/{insightId}": {
+      "schema": { "$ref": "#/entities/LearnedInsight" },
+      "description": "Actionable advice and patterns learned by Betty from user interactions."
+    }
+  }
+}
